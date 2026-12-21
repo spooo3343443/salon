@@ -309,7 +309,9 @@
 </div>
 
 <script>
-const API_BASE = "https://твой-домен.ru"; // адрес HTTP-сервера бота (или прокси)
+// адрес сервера бота приходит из бота параметром ?api=<туннель>
+const _apiParam=new URLSearchParams(location.search).get("api")||"";
+const API_BASE=_apiParam.replace(/\/+$/,""); // "" = сервер недоступен
 const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 
@@ -395,13 +397,26 @@ document.getElementById("ok").onclick=()=>{
   const say=t=>{st.textContent=t};
   say("Отправляю…");
 
-  const finish=()=>{
+  const finish=async()=>{
+    // 1) Основной путь: запись на сервер бота (работает и с inline-кнопкой)
+    if(API_BASE){
+      try{
+        const res=await fetch(API_BASE+"/api/book",{
+          method:"POST",
+          headers:{"Content-Type":"application/json","X-Telegram-Init-Data":tg?.initData||""},
+          body:JSON.stringify(payload)
+        });
+        if(res.ok){say("Заявка отправлена ✅");setTimeout(()=>loadToday(),1500);return;}
+        say("Сервер ответил HTTP "+res.status+", пробую Telegram…");
+      }catch(e){say("Сервер недоступен, пробую Telegram…");}
+    }
+    // 2) Запасной путь: sendData (только для кнопки клавиатуры, с inline не работает)
     const A=window.Telegram&&window.Telegram.WebApp;
     if(A){
       try{A.sendData(JSON.stringify(payload));say("Отправлено в Telegram");}
-      catch(e){say("Ошибка sendData: "+e.message);}
+      catch(e){say("Ошибка отправки: "+e.message+" — попробуй ещё раз");}
     }else{
-      say("НЕ ОТПРАВЛЕНО: telegram-web-app.js не загрузился (нет window.Telegram)");
+      say("НЕ ОТПРАВЛЕНО: нет Telegram-объекта, попробуй открыть запись заново");
     }
     setTimeout(()=>loadToday(),1500);
   };
