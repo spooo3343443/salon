@@ -173,8 +173,9 @@
   /* ====== ПОДТВЕРЖДЕНИЕ ====== */
   .confirm{
     position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center;
-    padding:24px; background:rgba(10,8,6,.7); backdrop-filter:blur(6px);
+    padding:24px; background:rgba(10,8,6,.86); /* без backdrop-filter: на Android он вызывал мигание окна */
     opacity:0; pointer-events:none; transition:opacity .35s var(--ease);
+    will-change:opacity;
   }
   .confirm.show{opacity:1; pointer-events:auto}
   .confirm-card{
@@ -213,8 +214,9 @@
   /* ====== ОТПРАВЛЕНО ====== */
   .sent{
     position:fixed; inset:0; z-index:75; display:flex; align-items:center; justify-content:center;
-    padding:24px; background:rgba(10,8,6,.82); backdrop-filter:blur(8px);
+    padding:24px; background:rgba(10,8,6,.9); /* без backdrop-filter: убирает мигание */
     opacity:0; pointer-events:none; transition:opacity .4s var(--ease);
+    will-change:opacity;
   }
   .sent.show{opacity:1; pointer-events:auto}
   .sent-card{
