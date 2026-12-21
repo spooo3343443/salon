@@ -381,13 +381,41 @@ book.onclick=()=>{
 };
 document.getElementById("cancel").onclick=()=>document.getElementById("confirm").classList.remove("show");
 document.getElementById("ok").onclick=()=>{
+  if(!allChosen())return;
   const payload={sex:sexLabel(),day:state.day,time:state.slot,lateFee:lateFee(),
     priceMin:totalMin(),priceMax:totalMax(),address:"Ленинградская 53/1"};
   document.getElementById("confirm").classList.remove("show");
   document.getElementById("sent").classList.add("show");
-  if(tg){tg.sendData(JSON.stringify(payload))}else{console.log(payload)}
-  // после отправки обновим список записей через пару секунд
-  setTimeout(()=>loadToday(), 1200);
+
+  // строка статуса прямо в окне «Запись отправлена»
+  let st=document.getElementById("sentStatus");
+  if(!st){st=document.createElement("div");st.id="sentStatus";
+    st.style.cssText="font-size:11px;color:#a79b8d;margin:-6px 0 12px;word-break:break-word";
+    document.querySelector("#sent .sent-card p").after(st);}
+  const say=t=>{st.textContent=t};
+  say("Отправляю…");
+
+  const finish=()=>{
+    const A=window.Telegram&&window.Telegram.WebApp;
+    if(A){
+      try{A.sendData(JSON.stringify(payload));say("Отправлено в Telegram");}
+      catch(e){say("Ошибка sendData: "+e.message);}
+    }else{
+      say("НЕ ОТПРАВЛЕНО: telegram-web-app.js не загрузился (нет window.Telegram)");
+    }
+    setTimeout(()=>loadToday(),1500);
+  };
+
+  if(window.Telegram&&window.Telegram.WebApp){finish();}
+  else{
+    say("Telegram не найден, пробую загрузить скрипт…");
+    let done=false;const fin=()=>{if(done)return;done=true;finish()};
+    const s=document.createElement("script");
+    s.src="https://telegram.org/js/telegram-web-app.js";
+    s.onload=fin;s.onerror=fin;
+    document.head.appendChild(s);
+    setTimeout(fin,6000);
+  }
 };
 document.getElementById("sentClose").onclick=()=>{
   document.getElementById("sent").classList.remove("show");
