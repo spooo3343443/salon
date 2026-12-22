@@ -169,6 +169,14 @@
     display:flex; flex-direction:column; gap:2px;
   }
   .admin-rec b{color:var(--cream); font-size:13px}
+  .admin-del{
+    align-self:flex-start; margin-top:6px; padding:6px 12px;
+    border-radius:9px; border:1px solid var(--line);
+    background:transparent; color:var(--muted);
+    font-size:12px; font-weight:700; cursor:pointer;
+  }
+  .admin-del.armed{border-color:#c0392b; color:#e57368; background:rgba(192,57,43,.12)}
+  .admin-del:disabled{opacity:.6}
 
   /* ====== ПОДТВЕРЖДЕНИЕ ====== */
   .confirm{
@@ -438,9 +446,15 @@ document.getElementById("sentClose").onclick=()=>{
 };
 
 /* ====== API ====== */
-async function api(path){
+async function api(path, body){
   const initData=tg?.initData||"";
-  const res=await fetch(API_BASE+path,{headers:{"X-Telegram-Init-Data":initData}});
+  const opts={headers:{"X-Telegram-Init-Data":initData}};
+  if(body!==undefined){
+    opts.method="POST";
+    opts.headers["Content-Type"]="application/json";
+    opts.body=JSON.stringify(body);
+  }
+  const res=await fetch(API_BASE+path,opts);
   if(!res.ok)throw new Error("HTTP "+res.status);
   return await res.json();
 }
@@ -514,10 +528,42 @@ async function loadAll(){
         <b>#${it.id} · ${it.day} · ${it.time}</b>
         <span>${it.sex} · ${it.full_name || "—"} · ${statusLabel(it.status)}</span>
         <span>${it.late_fee ? "+"+it.late_fee+"₽ · " : ""}${it.price_min}–${it.price_max}₽</span>
+        <button class="admin-del" data-id="${it.id}">🗑 Удалить</button>
       </div>
     `).join("");
+    box.querySelectorAll(".admin-del").forEach(btn=>{
+      btn.onclick=()=>deleteBooking(btn);
+    });
   }catch(e){
     box.innerHTML=`<div class="records-empty">Ошибка: ${e.message}</div>`;
+  }
+}
+
+/* Удаление записи: первое нажатие — подтверждение, второе — удалить */
+async function deleteBooking(btn){
+  const id=btn.dataset.id;
+  if(btn.dataset.armed!=="1"){
+    btn.dataset.armed="1";
+    btn.textContent="❗️ Точно?";
+    btn.classList.add("armed");
+    setTimeout(()=>{
+      if(btn.dataset.armed==="1"){
+        btn.dataset.armed="";
+        btn.textContent="🗑 Удалить";
+        btn.classList.remove("armed");
+      }
+    },4000);
+    return;
+  }
+  btn.disabled=true;
+  btn.textContent="Удаляю…";
+  try{
+    await api("/api/delete",{id:Number(id)});
+    btn.closest(".admin-rec").remove();
+  }catch(e){
+    btn.disabled=false;
+    btn.dataset.armed="";
+    btn.textContent="Ошибка, повторить";
   }
 }
 
