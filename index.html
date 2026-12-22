@@ -319,11 +319,12 @@ const LATE_FEE = 500;
 const LATE_FROM_H = 20;
 const PRICES = { male:{min:1600,max:2300}, female:{min:2500,max:3200} };
 
-const DAYS=["сегодня","завтра","чт","пт","сб","вс","пн"].map((d,i)=>{
+const DAYS=["сегодня","завтра",null,null,null,null,null].map((d,i)=>{
   const dt=new Date();dt.setDate(dt.getDate()+i);
-  return {key:dt.toISOString().slice(0,10),
+  const pad=n=>String(n).padStart(2,"0");
+  return {key:`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`,
     top:i<2?d:dt.getDate(),
-    sub:i<2?dt.toLocaleDateString("ru-RU",{day:"numeric",month:"short"}):"дн."};
+    sub:i<2?dt.toLocaleDateString("ru-RU",{day:"numeric",month:"short"}):dt.toLocaleDateString("ru-RU",{weekday:"short"})};
 });
 const SLOTS=["10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00"];
 
